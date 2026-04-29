@@ -1,0 +1,354 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Funcionario {
+    int id;
+    char nome[50];
+    char cargo[50];
+    float salario;
+    struct Funcionario *prox;
+} Funcionario;
+
+Funcionario *lista = NULL;
+
+// Criar novo funcionário
+Funcionario* criarFuncionario() {
+    Funcionario *novo = (Funcionario*) malloc(sizeof(Funcionario));
+
+    if (novo == NULL) {
+        printf("Erro de alocacao de memoria!\n");
+        exit(1);
+    }
+
+    printf("Digite o ID: ");
+    scanf("%d", &novo->id);
+
+    printf("Digite o nome: ");
+    scanf(" %[^\n]", novo->nome);
+
+    printf("Digite o cargo: ");
+    scanf(" %[^\n]", novo->cargo);
+
+    printf("Digite o salario: ");
+    scanf("%f", &novo->salario);
+
+    novo->prox = NULL;
+
+    return novo;
+}
+
+// Inserir no início
+void inserirInicio() {
+    Funcionario *novo = criarFuncionario();
+
+    novo->prox = lista;
+    lista = novo;
+
+    printf("Funcionario cadastrado no inicio!\n");
+}
+
+// Inserir no final
+void inserirFinal() {
+    Funcionario *novo = criarFuncionario();
+
+    if (lista == NULL) {
+        lista = novo;
+    } else {
+        Funcionario *aux = lista;
+
+        while (aux->prox != NULL) {
+            aux = aux->prox;
+        }
+
+        aux->prox = novo;
+    }
+
+    printf("Funcionario cadastrado no final!\n");
+}
+
+// Inserir em posição específica
+void inserirPosicao(int pos) {
+    if (pos <= 0) {
+        printf("Posicao invalida!\n");
+        return;
+    }
+
+    Funcionario *novo = criarFuncionario();
+
+    if (pos == 1) {
+        novo->prox = lista;
+        lista = novo;
+        printf("Funcionario inserido na posicao %d!\n", pos);
+        return;
+    }
+
+    Funcionario *aux = lista;
+    int i;
+
+    for (i = 1; i < pos - 1 && aux != NULL; i++) {
+        aux = aux->prox;
+    }
+
+    if (aux == NULL) {
+        printf("Posicao invalida!\n");
+        free(novo);
+        return;
+    }
+
+    novo->prox = aux->prox;
+    aux->prox = novo;
+
+    printf("Funcionario inserido na posicao %d!\n", pos);
+}
+
+// Remover do início
+void removerInicio() {
+    if (lista == NULL) {
+        printf("Lista vazia!\n");
+        return;
+    }
+
+    Funcionario *temp = lista;
+    lista = lista->prox;
+
+    free(temp);
+
+    printf("Funcionario removido do inicio!\n");
+}
+
+// Remover do final
+void removerFinal() {
+    if (lista == NULL) {
+        printf("Lista vazia!\n");
+        return;
+    }
+
+    if (lista->prox == NULL) {
+        free(lista);
+        lista = NULL;
+        printf("Funcionario removido do final!\n");
+        return;
+    }
+
+    Funcionario *aux = lista;
+
+    while (aux->prox->prox != NULL) {
+        aux = aux->prox;
+    }
+
+    free(aux->prox);
+    aux->prox = NULL;
+
+    printf("Funcionario removido do final!\n");
+}
+
+// Remover em posição específica
+void removerPosicao(int pos) {
+    if (lista == NULL || pos <= 0) {
+        printf("Lista vazia ou posicao invalida!\n");
+        return;
+    }
+
+    if (pos == 1) {
+        removerInicio();
+        return;
+    }
+
+    Funcionario *aux = lista;
+    int i;
+
+    for (i = 1; i < pos - 1 && aux->prox != NULL; i++) {
+        aux = aux->prox;
+    }
+
+    if (aux->prox == NULL) {
+        printf("Posicao invalida!\n");
+        return;
+    }
+
+    Funcionario *temp = aux->prox;
+    aux->prox = temp->prox;
+
+    free(temp);
+
+    printf("Funcionario removido da posicao %d!\n", pos);
+}
+
+// Alterar funcionário pelo ID
+void alterarFuncionario(int id) {
+    Funcionario *aux = lista;
+
+    while (aux != NULL) {
+        if (aux->id == id) {
+            printf("Digite o novo nome: ");
+            scanf(" %[^\n]", aux->nome);
+
+            printf("Digite o novo cargo: ");
+            scanf(" %[^\n]", aux->cargo);
+
+            printf("Digite o novo salario: ");
+            scanf("%f", &aux->salario);
+
+            printf("Cadastro alterado com sucesso!\n");
+            return;
+        }
+
+        aux = aux->prox;
+    }
+
+    printf("Funcionario nao encontrado!\n");
+}
+
+// Consultar todos os funcionários
+void consultarFuncionarios() {
+    if (lista == NULL) {
+        printf("Lista vazia!\n");
+        return;
+    }
+
+    Funcionario *aux = lista;
+
+    while (aux != NULL) {
+        printf("\n---------------------------\n");
+        printf("ID: %d\n", aux->id);
+        printf("Nome: %s\n", aux->nome);
+        printf("Cargo: %s\n", aux->cargo);
+        printf("Salario: %.2f\n", aux->salario);
+
+        aux = aux->prox;
+    }
+
+    printf("---------------------------\n");
+}
+
+// Salvar em arquivo
+void salvarArquivo() {
+    FILE *arquivo = fopen("funcionarios.dat", "wb");
+
+    if (arquivo == NULL) {
+        printf("Erro ao salvar arquivo!\n");
+        return;
+    }
+
+    Funcionario *aux = lista;
+
+    while (aux != NULL) {
+        fwrite(aux, sizeof(Funcionario), 1, arquivo);
+        aux = aux->prox;
+    }
+
+    fclose(arquivo);
+}
+
+// Carregar do arquivo
+void carregarArquivo() {
+    FILE *arquivo = fopen("funcionarios.dat", "rb");
+
+    if (arquivo == NULL) {
+        return;
+    }
+
+    Funcionario temp;
+
+    while (fread(&temp, sizeof(Funcionario), 1, arquivo)) {
+        Funcionario *novo = (Funcionario*) malloc(sizeof(Funcionario));
+
+        if (novo == NULL) {
+            printf("Erro de memoria!\n");
+            fclose(arquivo);
+            return;
+        }
+
+        *novo = temp;
+        novo->prox = NULL;
+
+        if (lista == NULL) {
+            lista = novo;
+        } else {
+            Funcionario *aux = lista;
+
+            while (aux->prox != NULL) {
+                aux = aux->prox;
+            }
+
+            aux->prox = novo;
+        }
+    }
+
+    fclose(arquivo);
+}
+
+// Menu principal
+int main() {
+    int opcao, posicao, id;
+
+    carregarArquivo();
+
+    do {
+        printf("\n===== MENU =====\n");
+        printf("1. Cadastrar Funcionario no Final\n");
+        printf("2. Cadastrar Funcionario no Inicio\n");
+        printf("3. Cadastrar Funcionario em uma Posicao\n");
+        printf("4. Remover Funcionario no Final\n");
+        printf("5. Remover Funcionario no Inicio\n");
+        printf("6. Remover Funcionario em uma Posicao\n");
+        printf("7. Alterar Cadastro de Funcionario\n");
+        printf("8. Consultar Funcionarios\n");
+        printf("9. Sair\n");
+        printf("Escolha uma opcao: ");
+        scanf("%d", &opcao);
+
+        switch (opcao) {
+            case 1:
+                inserirFinal();
+                break;
+
+            case 2:
+                inserirInicio();
+                break;
+
+            case 3:
+                printf("Digite a posicao: ");
+                scanf("%d", &posicao);
+                inserirPosicao(posicao);
+                break;
+
+            case 4:
+                removerFinal();
+                break;
+
+            case 5:
+                removerInicio();
+                break;
+
+            case 6:
+                printf("Digite a posicao: ");
+                scanf("%d", &posicao);
+                removerPosicao(posicao);
+                break;
+
+            case 7:
+                printf("Digite o ID do funcionario: ");
+                scanf("%d", &id);
+                alterarFuncionario(id);
+                break;
+
+            case 8:
+                consultarFuncionarios();
+                break;
+
+            case 9:
+                salvarArquivo();
+                printf("Dados salvos com sucesso!\n");
+                printf("Saindo do programa...\n");
+                break;
+
+            default:
+                printf("Opcao invalida!\n");
+        }
+
+    } while (opcao != 9);
+
+    return 0;
+}
